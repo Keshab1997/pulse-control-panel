@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AppPulse Control Panel — Keshab1997</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a2e;
+      --surface-2: #1b2440;
+      --border: #2a3558;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f9;
+      --border: #d8e0ef;
+      --text: #111827;
+      --muted: #52607a;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 20px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 999px;
+      background: var(--ok); box-shadow: 0 0 12px var(--ok);
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 360px;
+      gap: 16px; padding: 16px; max-width: 1520px; margin: 0 auto;
+    }
+    @media (max-width: 1120px) {
+      .layout { grid-template-columns: 240px minmax(0, 1fr); }
+      .json-pane { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    button, input, select, textarea {
+      font: inherit; color: var(--text);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); cursor: pointer; font-weight: 600; font-size: 13px;
+      transition: 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface-2); font-size: 13.5px;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .app-list { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
+    .app-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 10px; border: 1px solid transparent;
+      background: var(--surface-2); cursor: pointer; text-align: left; width: 100%;
+    }
+    .app-item.active { border-color: var(--accent); background: rgba(99, 102, 241, 0.16); }
+    .app-item .name { font-weight: 700; font-size: 13.5px; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .pill-ok { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
+    .pill-warn { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .pill-danger { background: rgba(239, 68, 68, 0.18); color: var(--danger); }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab {
+      padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-2); cursor: pointer; font-weight: 700; font-size: 12.5px;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .switch-row.alert { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.1); }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+    .list-row {
+      padding: 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); margin-bottom: 10px;
+    }
+    .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    pre.json-box {
+      margin: 0; padding: 12px; border-radius: 10px;
+      background: #070b16; color: #c7d2fe; font-size: 12px;
+      overflow: auto; max-height: 62vh; border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 50;
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px;
+      background: var(--accent); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { max-width: 480px; width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>AppPulse Control Panel</span>
+      <span class="pill pill-ok" id="modeBadge">Offline Editor</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btnToken">GitHub Token</button>
+      <button class="btn" id="btnBroadcast">Broadcast Notice</button>
+      <button class="btn" id="btnTheme">Theme</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Sidebar: App List -->
+    <section class="card">
+      <h2>
+        <span>Your Flutter Apps</span>
+        <button class="btn btn-sm" id="btnAddApp">+ Add</button>
+      </h2>
+      <div class="app-list" id="appList"></div>
+      <div style="margin-top:12px" class="muted">
+        Select an app to edit its <code>pulse.json</code>. With a GitHub token, click <strong>Load</strong> &amp; <strong>Push to GitHub</strong> directly.
+      </div>
+    </section>
+
+    <!-- Center: Visual Editor -->
+    <section class="card">
+      <h2>
+        <span id="selectedAppTitle">khoroch-diary</span>
+        <span style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnLoadGh">Load from GitHub</button>
+          <button class="btn btn-primary btn-sm" id="btnPushGh">Push to GitHub</button>
+        </span>
+      </h2>
+      <div class="muted" id="repoPathLabel" style="margin-bottom:12px;">Keshab1997/khoroch-diary · pulse.json</div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="update">Updates</button>
+        <button class="tab" data-tab="maintenance">Maintenance</button>
+        <button class="tab" data-tab="notices">Notices</button>
+        <button class="tab" data-tab="flags">Feature Flags</button>
+      </div>
+
+      <!-- Updates Tab -->
+      <div class="tab-panel active" id="tab-update">
+        <div class="grid-2">
+          <div>
+            <label>Latest Version (Soft Update)</label>
+            <input type="text" id="uLatestVer" placeholder="1.2.0" />
+          </div>
+          <div>
+            <label>Latest Build Number</label>
+            <input type="number" id="uLatestBuild" placeholder="12" />
+          </div>
+          <div>
+            <label>Min Supported Version (Force Update)</label>
+            <input type="text" id="uMinVer" placeholder="1.0.0" />
+          </div>
+          <div>
+            <label>Min Supported Build Number</label>
+            <input type="number" id="uMinBuild" placeholder="1" />
+          </div>
+        </div>
+        <label>Android Play Store URL</label>
+        <input type="text" id="uAndroidUrl" placeholder="https://play.google.com/store/apps/details?id=..." />
+        <label>iOS App Store URL (optional)</label>
+        <input type="text" id="uIosUrl" placeholder="https://apps.apple.com/app/..." />
+        <div class="grid-2">
+          <div>
+            <label>Custom Title (optional)</label>
+            <input type="text" id="uTitle" placeholder="New update available" />
+          </div>
+          <div>
+            <label>Custom Message (optional)</label>
+            <input type="text" id="uMessage" placeholder="Update for faster speed & fixes." />
+          </div>
+        </div>
+        <label>What's New (one bullet per line)</label>
+        <textarea id="uWhatsNew" placeholder="Faster offline startup&#10;Bug fixes and polish"></textarea>
+      </div>
+
+      <!-- Maintenance Tab -->
+      <div class="tab-panel" id="tab-maintenance">
+        <div class="switch-row" id="maintSwitchRow">
+          <div>
+            <strong>Emergency Maintenance Mode</strong>
+            <div class="muted">Blocks app usage with a friendly maintenance screen.</div>
+          </div>
+          <input type="checkbox" id="mEnabled" />
+        </div>
+        <label>Title</label>
+        <input type="text" id="mTitle" placeholder="Scheduled Maintenance" />
+        <label>Message</label>
+        <textarea id="mMessage" placeholder="We are upgrading servers. Please check back soon."></textarea>
+        <div class="grid-2">
+          <div>
+            <label>Estimated End (ISO UTC, optional)</label>
+            <input type="text" id="mEta" placeholder="2026-11-27T18:00:00Z" />
+          </div>
+          <div>
+            <label>Support URL (optional)</label>
+            <input type="text" id="mSupportUrl" placeholder="https://t.me/..." />
+          </div>
+        </div>
+        <div class="switch-row" style="margin-top:12px;">
+          <span>Show "Check again" Retry button</span>
+          <input type="checkbox" id="mAllowRetry" checked />
+        </div>
+      </div>
+
+      <!-- Notices Tab -->
+      <div class="tab-panel" id="tab-notices">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="muted">Active announcements shown via <code>PulseNoticeBanner</code>.</span>
+          <button class="btn btn-sm btn-primary" id="btnAddNotice">+ Add Notice</button>
+        </div>
+        <div id="noticesContainer"></div>
+      </div>
+
+      <!-- Feature Flags Tab -->
+      <div class="tab-panel" id="tab-flags">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input type="text" id="newFlagKey" placeholder="flag_name (e.g. show_ads)" />
+          <div style="display:flex; gap:6px;">
+            <select id="newFlagType">
+              <option value="bool">Boolean</option>
+              <option value="number">Number</option>
+              <option value="string">String</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btnAddFlag">Add</button>
+          </div>
+        </div>
+        <div id="flagsContainer"></div>
+      </div>
+    </section>
+
+    <!-- Right Pane: Live JSON -->
+    <section class="card json-pane">
+      <h2>
+        <span>Live pulse.json</span>
+        <span style="display:flex; gap:6px;">
+          <button class="btn btn-sm" id="btnCopyJson">Copy</button>
+          <button class="btn btn-sm" id="btnDownloadJson">Download</button>
+        </span>
+      </h2>
+      <pre class="json-box" id="jsonPreview"></pre>
+    </section>
+  </main>
+
+  <!-- Token Modal -->
+  <div class="modal-backdrop" id="tokenModal">
+    <div class="card modal">
+      <h2>
+        <span>GitHub Personal Access Token</span>
+        <button class="btn btn-sm" onclick="closeModal('tokenModal')">✕</button>
+      </h2>
+      <p class="muted">
+        Stored <strong>only in this browser's localStorage</strong> and sent directly to <code>api.github.com</code>.
+        Use a Fine-Grained PAT with <strong>Contents: Read &amp; Write</strong> on your Flutter repos.
+      </p>
+      <label>GitHub Token (ghp_... / github_pat_...)</label>
+      <input type="password" id="tokenInput" placeholder="github_pat_..." />
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn btn-danger" id="btnClearToken">Clear</button>
+        <button class="btn btn-primary" id="btnSaveToken">Save Token</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add App Modal -->
+  <div class="modal-backdrop" id="addAppModal">
+    <div class="card modal">
+      <h2>
+        <span>Add Flutter App Repo</span>
+        <button class="btn btn-sm" onclick="closeModal('addAppModal')">✕</button>
+      </h2>
+      <label>Repository (owner/repo)</label>
+      <input type="text" id="newRepoSlug" placeholder="Keshab1997/my-new-app" />
+      <label>Config Path (default: pulse.json)</label>
+      <input type="text" id="newRepoPath" value="pulse.json" />
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" onclick="closeModal('addAppModal')">Cancel</button>
+        <button class="btn btn-primary" id="btnConfirmAddApp">Add App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broadcast Modal -->
+  <div class="modal-backdrop" id="broadcastModal">
+    <div class="card modal">
+      <h2>
+        <span>Broadcast Notice to Apps</span>
+        <button class="btn btn-sm" onclick="closeModal('broadcastModal')">✕</button>
+      </h2>
+      <p class="muted">Adds this notice to the local draft of every app in your list (then push the ones you want).</p>
+      <label>Notice ID</label>
+      <input type="text" id="bcId" placeholder="festive-2026" />
+      <label>Title</label>
+      <input type="text" id="bcTitle" placeholder="নতুন আপডেট!" />
+      <label>Message</label>
+      <textarea id="bcMessage" placeholder="আপনার অ্যাপটি প্লে স্টোর থেকে আপডেট করুন।"></textarea>
+      <label>Severity</label>
+      <select id="bcSeverity">
+        <option value="info">info</option>
+        <option value="success">success</option>
+        <option value="warning">warning</option>
+        <option value="critical">critical</option>
+      </select>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" onclick="closeModal('broadcastModal')">Cancel</button>
+        <button class="btn btn-primary" id="btnConfirmBroadcast">Add to All Apps</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_APPS = [
+      { repo: "Keshab1997/khoroch-diary", path: "pulse.json" },
+      { repo: "Keshab1997/karmopath", path: "pulse.json" },
+      { repo: "Keshab1997/quizbaaz", path: "pulse.json" },
+      { repo: "Keshab1997/keepit", path: "pulse.json" },
+      { repo: "Keshab1997/docify", path: "pulse.json" },
+      { repo: "Keshab1997/SpeakEasy", path: "pulse.json" },
+      { repo: "Keshab1997/GrammarBondhu", path: "pulse.json" },
+      { repo: "Keshab1997/spendstory", path: "pulse.json" },
+      { repo: "Keshab1997/flutter-app-starter", path: "pulse.json" }
+    ];
+
+    function defaultConfig(repo) {
+      const slug = repo.split("/")[1] || "app";
+      const pkg = "com.keshab." + slug.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return {
+        schemaVersion: 1,
+        update: {
+          latestVersion: "1.0.0",
+          latestBuildNumber: 1,
+          minSupportedVersion: "1.0.0",
+          minSupportedBuildNumber: 1,
+          androidUrl: "https://play.google.com/store/apps/details?id=" + pkg,
+          whatsNew: ["Bug fixes and performance improvements"]
+        },
+        maintenance: { enabled: false, allowRetry: true },
+        notices: [],
+        flags: { show_ads: true }
+      };
+    }
+
+    let apps = JSON.parse(localStorage.getItem("ap_apps") || "null") || DEFAULT_APPS;
+    let configs = JSON.parse(localStorage.getItem("ap_configs") || "{}");
+    let shas = {};
+    let selectedIndex = 0;
+
+    function getToken() { return localStorage.getItem("ap_gh_token") || ""; }
+    function saveLocal() {
+      localStorage.setItem("ap_apps", JSON.stringify(apps));
+      localStorage.setItem("ap_configs", JSON.stringify(configs));
+    }
+    function currentApp() { return apps[selectedIndex]; }
+    function currentConfig() {
+      const key = currentApp().repo;
+      if (!configs[key]) configs[key] = defaultConfig(key);
+      return configs[key];
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function updateModeBadge() {
+      const badge = document.getElementById("modeBadge");
+      if (getToken()) {
+        badge.textContent = "GitHub Connected";
+        badge.className = "pill pill-ok";
+      } else {
+        badge.textContent = "Offline Editor";
+        badge.className = "pill pill-warn";
+      }
+    }
+
+    function renderAppList() {
+      const list = document.getElementById("appList");
+      list.innerHTML = "";
+      apps.forEach((app, idx) => {
+        const cfg = configs[app.repo];
+        const maint = cfg && cfg.maintenance && cfg.maintenance.enabled;
+        const btn = document.createElement("button");
+        btn.className = "app-item" + (idx === selectedIndex ? " active" : "");
+        btn.innerHTML = `
+          <div>
+            <div class="name">${app.repo.split("/")[1] || app.repo}</div>
+            <div class="muted">${app.path}</div>
+          </div>
+          <span class="pill ${maint ? "pill-danger" : "pill-ok"}">${maint ? "MAINT" : "LIVE"}</span>
+        `;
+        btn.onclick = () => { selectedIndex = idx; renderAll(); };
+        list.appendChild(btn);
+      });
+    }
+
+    function renderEditor() {
+      const app = currentApp();
+      const cfg = currentConfig();
+      const u = cfg.update || (cfg.update = {});
+      const m = cfg.maintenance || (cfg.maintenance = { enabled: false, allowRetry: true });
+      cfg.notices = cfg.notices || [];
+      cfg.flags = cfg.flags || {};
+
+      document.getElementById("selectedAppTitle").textContent = app.repo.split("/")[1] || app.repo;
+      document.getElementById("repoPathLabel").textContent = `${app.repo} · ${app.path}`;
+
+      document.getElementById("uLatestVer").value = u.latestVersion || "";
+      document.getElementById("uLatestBuild").value = u.latestBuildNumber ?? "";
+      document.getElementById("uMinVer").value = u.minSupportedVersion || "";
+      document.getElementById("uMinBuild").value = u.minSupportedBuildNumber ?? "";
+      document.getElementById("uAndroidUrl").value = u.androidUrl || "";
+      document.getElementById("uIosUrl").value = u.iosUrl || "";
+      document.getElementById("uTitle").value = u.title || "";
+      document.getElementById("uMessage").value = u.message || "";
+      document.getElementById("uWhatsNew").value = (u.whatsNew || []).join("\n");
+
+      document.getElementById("mEnabled").checked = !!m.enabled;
+      document.getElementById("maintSwitchRow").classList.toggle("alert", !!m.enabled);
+      document.getElementById("mTitle").value = m.title || "";
+      document.getElementById("mMessage").value = m.message || "";
+      document.getElementById("mEta").value = m.estimatedEndAt || "";
+      document.getElementById("mSupportUrl").value = m.supportUrl || "";
+      document.getElementById("mAllowRetry").checked = m.allowRetry !== false;
+
+      renderNotices();
+      renderFlags();
+      renderJson();
+    }
+
+    function renderNotices() {
+      const cfg = currentConfig();
+      const box = document.getElementById("noticesContainer");
+      box.innerHTML = "";
+      if (!cfg.notices.length) {
+        box.innerHTML = '<div class="muted">No notices configured. Click "+ Add Notice" above.</div>';
+        return;
+      }
+      cfg.notices.forEach((n, idx) => {
+        const div = document.createElement("div");
+        div.className = "list-row";
+        div.innerHTML = `
+          <div class="row-head">
+            <strong>${n.id || "notice"}</strong>
+            <button class="btn btn-danger btn-sm" data-del="${idx}">Remove</button>
+          </div>
+          <div class="grid-2">
+            <div><label>ID</label><input type="text" data-k="id" value="${esc(n.id || "")}"></div>
+            <div><label>Severity</label>
+              <select data-k="severity">
+                ${["info","success","warning","critical"].map(s => `<option value="${s}" ${n.severity===s?"selected":""}>${s}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <label>Title</label><input type="text" data-k="title" value="${esc(n.title || "")}">
+          <label>Message</label><textarea data-k="message">${esc(n.message || "")}</textarea>
+          <div class="grid-2">
+            <div><label>Action Label (optional)</label><input type="text" data-k="actionLabel" value="${esc(n.actionLabel || "")}"></div>
+            <div><label>Action URL (optional)</label><input type="text" data-k="actionUrl" value="${esc(n.actionUrl || "")}"></div>
+          </div>
+        `;
+        div.querySelector(`[data-del="${idx}"]`).onclick = () => {
+          cfg.notices.splice(idx, 1); saveLocal(); renderNotices(); renderJson();
+        };
+        div.querySelectorAll("[data-k]").forEach(inp => {
+          inp.oninput = () => {
+            const k = inp.dataset.k;
+            const v = inp.value.trim();
+            if (v) n[k] = v; else delete n[k];
+            saveLocal(); renderJson();
+          };
+        });
+        box.appendChild(div);
+      });
+    }
+
+    function renderFlags() {
+      const cfg = currentConfig();
+      const box = document.getElementById("flagsContainer");
+      box.innerHTML = "";
+      const keys = Object.keys(cfg.flags);
+      if (!keys.length) {
+        box.innerHTML = '<div class="muted">No feature flags yet.</div>';
+        return;
+      }
+      keys.forEach(k => {
+        const v = cfg.flags[k];
+        const row = document.createElement("div");
+        row.className = "switch-row";
+        if (typeof v === "boolean") {
+          row.innerHTML = `
+            <div><strong>${esc(k)}</strong> <span class="muted">(bool)</span></div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <input type="checkbox" ${v ? "checked" : ""}>
+              <button class="btn btn-danger btn-sm">✕</button>
+            </div>
+          `;
+          row.querySelector("input").onchange = e => { cfg.flags[k] = e.target.checked; saveLocal(); renderJson(); };
+        } else {
+          row.innerHTML = `
+            <div style="flex:1; margin-right:10px;">
+              <strong>${esc(k)}</strong> <span class="muted">(${typeof v})</span>
+              <input type="${typeof v === "number" ? "number" : "text"}" value="${esc(String(v))}" style="margin-top:4px;">
+            </div>
+            <button class="btn btn-danger btn-sm">✕</button>
+          `;
+          row.querySelector("input").oninput = e => {
+            cfg.flags[k] = typeof v === "number" ? Number(e.target.value) : e.target.value;
+            saveLocal(); renderJson();
+          };
+        }
+        row.querySelector("button").onclick = () => { delete cfg.flags[k]; saveLocal(); renderFlags(); renderJson(); };
+        box.appendChild(row);
+      });
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function cleanConfigForExport(cfg) {
+      const copy = JSON.parse(JSON.stringify(cfg));
+      const u = copy.update || {};
+      Object.keys(u).forEach(k => {
+        if (u[k] === "" || u[k] === null || (Array.isArray(u[k]) && !u[k].length)) delete u[k];
+      });
+      const m = copy.maintenance || {};
+      Object.keys(m).forEach(k => { if (m[k] === "" || m[k] === null) delete m[k]; });
+      return copy;
+    }
+
+    function renderJson() {
+      const formatted = JSON.stringify(cleanConfigForExport(currentConfig()), null, 2);
+      document.getElementById("jsonPreview").textContent = formatted;
+    }
+
+    function renderAll() { renderAppList(); renderEditor(); updateModeBadge(); }
+
+    // Wire form fields -> model
+    function bindInput(id, setter) {
+      document.getElementById(id).addEventListener("input", e => {
+        setter(e.target); saveLocal(); renderJson(); renderAppList();
+      });
+    }
+    bindInput("uLatestVer", el => currentConfig().update.latestVersion = el.value.trim());
+    bindInput("uLatestBuild", el => currentConfig().update.latestBuildNumber = el.value ? Number(el.value) : null);
+    bindInput("uMinVer", el => currentConfig().update.minSupportedVersion = el.value.trim());
+    bindInput("uMinBuild", el => currentConfig().update.minSupportedBuildNumber = el.value ? Number(el.value) : null);
+    bindInput("uAndroidUrl", el => currentConfig().update.androidUrl = el.value.trim());
+    bindInput("uIosUrl", el => currentConfig().update.iosUrl = el.value.trim());
+    bindInput("uTitle", el => currentConfig().update.title = el.value.trim());
+    bindInput("uMessage", el => currentConfig().update.message = el.value.trim());
+    bindInput("uWhatsNew", el => {
+      currentConfig().update.whatsNew = el.value.split("\n").map(s => s.trim()).filter(Boolean);
+    });
+    document.getElementById("mEnabled").onchange = e => {
+      currentConfig().maintenance.enabled = e.target.checked;
+      document.getElementById("maintSwitchRow").classList.toggle("alert", e.target.checked);
+      saveLocal(); renderJson(); renderAppList();
+    };
+    bindInput("mTitle", el => currentConfig().maintenance.title = el.value.trim());
+    bindInput("mMessage", el => currentConfig().maintenance.message = el.value.trim());
+    bindInput("mEta", el => currentConfig().maintenance.estimatedEndAt = el.value.trim());
+    bindInput("mSupportUrl", el => currentConfig().maintenance.supportUrl = el.value.trim());
+    document.getElementById("mAllowRetry").onchange = e => {
+      currentConfig().maintenance.allowRetry = e.target.checked; saveLocal(); renderJson();
+    };
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach(t => {
+      t.onclick = () => {
+        document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(x => x.classList.remove("active"));
+        t.classList.add("active");
+        document.getElementById("tab-" + t.dataset.tab).classList.add("active");
+      };
+    });
+
+    // Add notice & flag
+    document.getElementById("btnAddNotice").onclick = () => {
+      currentConfig().notices.push({
+        id: "notice-" + Date.now().toString().slice(-4),
+        title: "Announcement",
+        message: "Write your message here.",
+        severity: "info",
+        dismissible: true
+      });
+      saveLocal(); renderNotices(); renderJson();
+    };
+    document.getElementById("btnAddFlag").onclick = () => {
+      const key = document.getElementById("newFlagKey").value.trim();
+      const type = document.getElementById("newFlagType").value;
+      if (!key) return;
+      currentConfig().flags[key] = type === "bool" ? true : type === "number" ? 0 : "";
+      document.getElementById("newFlagKey").value = "";
+      saveLocal(); renderFlags(); renderJson();
+    };
+
+    // Copy & Download JSON
+    document.getElementById("btnCopyJson").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("jsonPreview").textContent);
+      toast("pulse.json copied!");
+    };
+    document.getElementById("btnDownloadJson").onclick = () => {
+      const blob = new Blob([document.getElementById("jsonPreview").textContent + "\n"], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "pulse.json";
+      a.click();
+    };
+
+    // UTF-8 safe Base64 helpers (supports Bangla!)
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    // GitHub API Load & Push
+    document.getElementById("btnLoadGh").onclick = async () => {
+      const app = currentApp();
+      const headers = { Accept: "application/vnd.github+json" };
+      if (getToken()) headers.Authorization = "Bearer " + getToken();
+      try {
+        const res = await fetch(`https://api.github.com/repos/${app.repo}/contents/${app.path}`, { headers });
+        if (res.status === 404) { toast("pulse.json not in repo yet — using starter draft."); return; }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        shas[app.repo] = data.sha;
+        configs[app.repo] = JSON.parse(base64ToUtf8(data.content));
+        saveLocal(); renderAll();
+        toast("Loaded from " + app.repo);
+      } catch (err) {
+        toast("Load failed: " + err.message);
+      }
+    };
+
+    document.getElementById("btnPushGh").onclick = async () => {
+      const token = getToken();
+      if (!token) { openModal("tokenModal"); toast("Add a GitHub token first."); return; }
+      const app = currentApp();
+      const contentStr = JSON.stringify(cleanConfigForExport(currentConfig()), null, 2) + "\n";
+      const headers = {
+        Accept: "application/vnd.github+json",
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json"
+      };
+      try {
+        // Fetch latest SHA if not cached
+        if (!shas[app.repo]) {
+          const cur = await fetch(`https://api.github.com/repos/${app.repo}/contents/${app.path}`, { headers });
+          if (cur.ok) { shas[app.repo] = (await cur.json()).sha; }
+        }
+        const body = {
+          message: "chore(pulse): update pulse.json via AppPulse Control Panel",
+          content: utf8ToBase64(contentStr)
+        };
+        if (shas[app.repo]) body.sha = shas[app.repo];
+        const res = await fetch(`https://api.github.com/repos/${app.repo}/contents/${app.path}`, {
+          method: "PUT", headers, body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const out = await res.json();
+        shas[app.repo] = out.content.sha;
+        toast("Pushed pulse.json to " + app.repo + "!");
+      } catch (err) {
+        toast("Push failed: " + err.message);
+      }
+    };
+
+    // Modals & header actions
+    document.getElementById("btnToken").onclick = () => {
+      document.getElementById("tokenInput").value = getToken();
+      openModal("tokenModal");
+    };
+    document.getElementById("btnSaveToken").onclick = () => {
+      localStorage.setItem("ap_gh_token", document.getElementById("tokenInput").value.trim());
+      closeModal("tokenModal"); updateModeBadge(); toast("Token saved locally.");
+    };
+    document.getElementById("btnClearToken").onclick = () => {
+      localStorage.removeItem("ap_gh_token");
+      document.getElementById("tokenInput").value = "";
+      closeModal("tokenModal"); updateModeBadge(); toast("Token cleared.");
+    };
+    document.getElementById("btnAddApp").onclick = () => openModal("addAppModal");
+    document.getElementById("btnConfirmAddApp").onclick = () => {
+      const repo = document.getElementById("newRepoSlug").value.trim();
+      const path = document.getElementById("newRepoPath").value.trim() || "pulse.json";
+      if (!repo.includes("/")) { toast("Use owner/repo format"); return; }
+      apps.push({ repo, path });
+      selectedIndex = apps.length - 1;
+      saveLocal(); closeModal("addAppModal"); renderAll(); toast("Added " + repo);
+    };
+    document.getElementById("btnBroadcast").onclick = () => openModal("broadcastModal");
+    document.getElementById("btnConfirmBroadcast").onclick = () => {
+      const notice = {
+        id: document.getElementById("bcId").value.trim() || ("bc-" + Date.now().toString().slice(-4)),
+        title: document.getElementById("bcTitle").value.trim(),
+        message: document.getElementById("bcMessage").value.trim(),
+        severity: document.getElementById("bcSeverity").value,
+        dismissible: true
+      };
+      if (!notice.title && !notice.message) { toast("Enter a title or message"); return; }
+      apps.forEach(a => {
+        if (!configs[a.repo]) configs[a.repo] = defaultConfig(a.repo);
+        configs[a.repo].notices = configs[a.repo].notices || [];
+        configs[a.repo].notices.unshift({ ...notice });
+      });
+      saveLocal(); closeModal("broadcastModal"); renderAll();
+      toast("Broadcast added to " + apps.length + " apps!");
+    };
+    document.getElementById("btnTheme").onclick = () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem("ap_theme", next);
+    };
+    if (localStorage.getItem("ap_theme") === "light") {
+      document.documentElement.dataset.theme = "light";
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
